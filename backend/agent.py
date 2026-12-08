@@ -18,6 +18,7 @@ import config
 import httpx
 
 import kb
+import kb_backend
 import llm_client
 import quantum_client
 import router
@@ -82,7 +83,7 @@ def responder(req: ChatRequest) -> ChatResponse:
         # Foi alterado: os scores filtrados passaram a respeitar o limiar atual do FIAP.
         # Como ficou: "fone veio quebrado" encontra quantum_damage.md 2.1 acima do limiar.
         try:
-            encontrados = kb.buscar(req.message, k=3)
+            encontrados = kb_backend.buscar(req.message)
             trechos = [item for item in encontrados if item["score"] >= LIMIAR]
         except Exception:
             trechos = []
@@ -111,7 +112,7 @@ def responder(req: ChatRequest) -> ChatResponse:
                 intent=intent,
             )
 
-    prompt = PROMPT_PATH.read_text(encoding="utf-8").format(
+    prompt = kb_backend.prompt_path().read_text(encoding="utf-8").format(
         documentos=como_xml(trechos),
         dados_pedido=json.dumps(pedido_dados, ensure_ascii=False),
         pergunta=req.message,
