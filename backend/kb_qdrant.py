@@ -151,15 +151,33 @@ def buscar(
     from qdrant_client import models
 
     k = k or config.KB_TOP_K
-    # TODO [Aula 03 · Lab 1 · Parte 2] Busque no Qdrant:
-    #   1. q = modelo().encode(...) da pergunta com o prefixo "query: " e normalize_embeddings=True;
-    #   2. filtro: se filtro_vigente, models.Filter(must=[models.FieldCondition(key="status",
-    #      match=models.MatchValue(value="vigente"))]); se não, None;
-    #   3. resposta = cliente().query_points(collection_name=colecao, query=q.tolist(),
-    #      query_filter=filtro, limit=k, with_payload=True). O filtro vai DENTRO da busca;
-    #   4. _conferir_modelo(resposta.points, colecao) e devolva [{**p.payload, "score": float(p.score)} ...].
-    # Teste: python kb_qdrant.py buscar "<pergunta da armadilha de versão>" com e sem --sem-filtro.
-    raise NotImplementedError("Aula 03 · Lab 1 · Parte 2: busque com o filtro de vigência em kb_qdrant.buscar()")
+    vetor = modelo().encode(
+        f"query: {pergunta}",
+        normalize_embeddings=True,
+        convert_to_numpy=True,
+    )
+
+    filtro = None
+    if filtro_vigente:
+        filtro = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="status",
+                    match=models.MatchValue(value="vigente"),
+                )
+            ]
+        )
+
+    resposta = cliente().query_points(
+        collection_name=colecao,
+        query=vetor.tolist(),
+        query_filter=filtro,
+        limit=k,
+        with_payload=True,
+    )
+
+    _conferir_modelo(resposta.points, colecao)
+    return [{**ponto.payload, "score": float(ponto.score)} for ponto in resposta.points]
 
 
 def _conferir_modelo(pontos: list, colecao: str) -> None:
