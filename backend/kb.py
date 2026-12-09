@@ -106,9 +106,17 @@ def indexar() -> None:
 
 # Alterado GRUPO 3 — Antes: não havia uma função comum de embeddings adaptada ao gateway.
 # Foi alterado: criada _embed() com autenticação Bearer e POST em /embeddings.
-# Como ficou: indexar e buscar usam o mesmo modelo fiap-embedding e o mesmo formato normalizado.
+# Como ficou: indexar e buscar usam o mesmo modelo público ou FIAP configurado e vetores normalizados.
 def _embed(textos: list[str]):
     import numpy as np
+
+    modelo = config.EMBEDDING_MODEL
+    if modelo == "intfloat/multilingual-e5-small":
+        from sentence_transformers import SentenceTransformer
+
+        encoder = SentenceTransformer(modelo)
+        vetores = encoder.encode(textos, normalize_embeddings=True, convert_to_numpy=True)
+        return np.asarray(vetores, dtype=np.float32)
 
     response = httpx.post(
         f"{config.LLM_BASE_URL}/embeddings",
@@ -116,7 +124,7 @@ def _embed(textos: list[str]):
             "Authorization": f"Bearer {config.LLM_API_KEY}",
             "Content-Type": "application/json",
         },
-        json={"model": config.EMBEDDING_MODEL, "input": textos},
+        json={"model": modelo, "input": textos},
         timeout=60.0,
     )
     response.raise_for_status()

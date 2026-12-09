@@ -53,7 +53,9 @@ def como_xml(trechos: list[dict]) -> str:
     Score com 2 casas decimais. Lista vazia vira string vazia.
     """
     return "\n".join(
-        f'<doc id="{item["doc"]}" secao="{item["secao"]}" score="{item["score"]:.2f}">{item["texto"]}</doc>'
+        f'<doc id="{item["doc"]}" secao="{item["secao"]}" '
+        f'versao="{item.get("versao", "")}" status="{item.get("status", "vigente")}" '
+        f'score="{item["score"]:.2f}">{item["texto"]}</doc>'
         for item in trechos
     )
 
